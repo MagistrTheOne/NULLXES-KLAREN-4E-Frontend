@@ -5,7 +5,7 @@ import {
 } from "@/lib/avatar/klaren-persona";
 
 const ANAM = "https://api.anam.ai";
-const ELEVEN = "https://api.elevenlabs.io";
+
 const attempts = new Map<string, number[]>();
 
 function failure(message: string, status: number): Response {
@@ -47,29 +47,21 @@ export async function POST(request: Request): Promise<Response> {
       method: "POST",
       headers: { Authorization: `Bearer ${anamKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        personaConfig: {
-          name: "KLAREN 4E",
-          avatarId: KLAREN_VIDEO_AVATAR_ID,
-          enableAudioPassthrough: true,
-          llmId: "CUSTOMER_CLIENT_V1",
-        },
+        personaConfig: { personaId: KLAREN_VIDEO_PERSONA_ID, avatarId: KLAREN_VIDEO_AVATAR_ID },
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(20_000),
     });
     if (!tokenResponse.ok) {
-      return failure("Anam не создал audio passthrough сессию. Проверь доступ к аватару.", 502);
+      return failure(`Anam отклонил создание звонка (HTTP ${tokenResponse.status}).`, 502);
     }
     const token = await tokenResponse.json() as { sessionToken?: string };
     if (!token.sessionToken) return failure("Anam не вернул sessionToken.", 502);
     return Response.json({ sessionToken: token.sessionToken }, {
       headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
     });
-  } catch (error) {
-    if (error instanceof Error && error.message === "agent-ambiguous") {
-      return failure("Нужен ELEVENLABS_AGENT_ID: агент KLAREN не найден однозначно.", 409);
-    }
-    return failure("Не удалось установить соединение с Anam/ElevenLabs.", 503);
+  } catch {
+    return failure("Не удалось установить соединение с Anam.", 503);
   }
 }
 
@@ -77,12 +69,12 @@ export async function GET(): Promise<Response> {
   const session = await authorized();
   if (session instanceof Response) return session;
   return Response.json({
-    configured: Boolean(process.env.ANAM_API_KEY && process.env.ELEVENLABS_API_KEY && process.env.XAI_API_KEY),
-    mode: "external-audio-passthrough",
+    configured: Boolean(process.env.ANAM_API_KEY),
+    mode: "anam-persona",
     personaId: KLAREN_VIDEO_PERSONA_ID,
     avatarId: KLAREN_VIDEO_AVATAR_ID,
     voiceResourceId: "e738bbd5-79e5-424b-8cbc-6091ef01b82b",
-    llm: "xai",
-    tts: "eleven_v4_turbo",
+    llm: "anam-persona",
+    tts: "anam-persona",
   }, { headers: { "Cache-Control": "no-store" } });
 }

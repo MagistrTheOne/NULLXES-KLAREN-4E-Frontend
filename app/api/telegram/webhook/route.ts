@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual, randomUUID } from "node:crypto";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gt } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { telegramLinks, telegramMessages, telegramUpdates, workspacePreferences } from "@/lib/db/schema";
 import { DEFAULT_PREFERENCES } from "@/lib/workspace/defaults";
@@ -54,17 +54,18 @@ async function linkAccount(message: TelegramMessage): Promise<boolean> {
   const code = message.text?.match(/^\/start\s+link_([a-f0-9]{36})$/)?.[1];
   if (!code || !message.from || message.chat.type !== "private") return false;
   const hash = createHash("sha256").update(code).digest("hex");
-  const [link] = await db.select().from(telegramLinks).where(eq(telegramLinks.codeHash, hash)).limit(1);
-  if (!link?.expiresAt || Date.parse(link.expiresAt) < Date.now()) {
-    await telegramCall("sendMessage", { chat_id: message.chat.id, text: "Ссылка устарела. Получи новую в настройках KLAREN 4E." });
-    return true;
-  }
-  await db.update(telegramLinks).set({
+  const now = new Date().toISOString();
+  const [claimed] = await db.update(telegramLinks).set({
     telegramUserId: String(message.from.id),
     codeHash: null,
     expiresAt: null,
-    updatedAt: new Date().toISOString(),
-  }).where(eq(telegramLinks.userId, link.userId));
+    updatedAt: now,
+  }).where(and(eq(telegramLinks.codeHash, hash), gt(telegramLinks.expiresAt, now)))
+    .returning({ userId: telegramLinks.userId });
+  if (!claimed) {
+    await telegramCall("sendMessage", { chat_id: message.chat.id, text: "Ссылка уже использована или устарела. Создай новую в настройках KLAREN." });
+    return true;
+  }
   await telegramCall("sendMessage", { chat_id: message.chat.id, text: "Готово. Telegram привязан к KLAREN 4E. ХОБА-ХОБА 💅" });
   return true;
 }
@@ -144,7 +145,8 @@ export async function POST(request: Request): Promise<Response> {
   catch { return Response.json({ error: "Invalid JSON" }, { status: 400 }); }
   if (!Number.isSafeInteger(update.update_id)) return Response.json({ error: "Invalid update" }, { status: 400 });
 
-  if (process.env.TELEGRAM_TEST_ENABLED === "true") {
+  const isLinkCommand = update.message?.chat.type === "private" && /^\/start\s+link_[a-f0-9]{36}$/.test(update.message.text ?? "");
+  if (process.env.TELEGRAM_TEST_ENABLED === "true" && !isLinkCommand) {
     return handleBusinessTestUpdate(update);
   }
 

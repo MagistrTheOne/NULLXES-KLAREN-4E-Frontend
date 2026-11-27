@@ -33,7 +33,7 @@ const attachmentSchema = z.object({
 const messagePartSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("text"),
-    text: z.string().max(8_000),
+    text: z.string(),
   }),
   z.object({
     type: z.literal("tool"),
@@ -48,7 +48,8 @@ const messagePartSchema = z.discriminatedUnion("type", [
 const messageSchema = z.object({
   id: z.string().min(1).max(100),
   role: z.enum(["user", "assistant"]),
-  content: z.string().max(8_000),
+  // Stored transcripts are bounded by the workspace body limit; model input is bounded separately.
+  content: z.string(),
   createdAt: z.string().datetime(),
   attachments: z.array(attachmentSchema).max(10),
   parts: z.array(messagePartSchema).max(12).optional(),

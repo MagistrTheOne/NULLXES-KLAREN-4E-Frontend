@@ -88,7 +88,7 @@ NULLXES KLAREN 4E
     └── lib/chat/chat-client.ts  SSE chat client
 ```
 
-Chat uses SSE: `message.delta`, `message.completed`, `message.error`. Default inference proxy: **xAI Grok** (`CHAT_PROVIDER=xai`). **KLAREN 4E on RunPod** is enabled with `CHAT_PROVIDER=klaren` and `KLAREN_API_URL` (OpenAI-compatible streaming). See [RunPod integration guide](docs/klaren-runpod-integration.md) and `.env.example`. No model weights in this frontend.
+Chat uses SSE: `message.delta`, `message.completed`, `message.error`. Default inference proxy: **xAI Grok** (`CHAT_PROVIDER=xai`). **KLAREN 4E on RunPod** is enabled with `CHAT_PROVIDER=klaren`, `KLAREN_MODEL` and `KLAREN_API_URL` (base URL without /v1). See [RunPod integration guide](docs/klaren-runpod-integration.md) and `.env.example`. No model weights in this frontend.
 
 ### Server configuration
 

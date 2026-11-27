@@ -20,9 +20,9 @@ export type TestUpdate = {
 
 const seen = new Map<number, number>();
 const contexts = new Map<string, { role: "user" | "assistant"; content: string }[]>();
-const VOICE_BYTES = 10_000_000;
 
-type TestStage = "business_verify" | "voice_stt" | "grok_generation" | "elevenlabs_tts" | "telegram_send";
+
+type TestStage = "business_verify" | "voice_stt" | "klaren_generation" | "elevenlabs_tts" | "telegram_send";
 class TestStageError extends Error {
   constructor(readonly stage: TestStage, readonly status: number | undefined, readonly reason: string) {
     super(`${stage}: ${reason}`);
@@ -35,7 +35,7 @@ async function stageCall<T>(stage: TestStage, fn: () => Promise<T>): Promise<T> 
     const status = error && typeof error === "object" && "status" in error && typeof error.status === "number" ? error.status : undefined;
     const raw = error instanceof Error ? error.message : "unknown_error";
     // Only code-generated error signatures; never print request bodies, private messages or API URLs with tokens.
-    const reason = /^(Telegram |Voice |Invalid voice|xAI STT HTTP |ElevenLabs V4 HTTP |Missing |Empty Grok|Telegram sendVoice failed)/.test(raw)
+    const reason = /^(Telegram |Voice |Invalid voice|xAI STT HTTP |ElevenLabs V4 HTTP |Missing |Empty KLAREN|Telegram sendVoice failed)/.test(raw)
       ? raw.slice(0, 230)
       : (error instanceof Error ? error.name : "unknown_error");
     throw new TestStageError(stage, status, reason);
@@ -88,34 +88,6 @@ async function verifyBusiness(message: TMessage): Promise<boolean> {
     result.rights?.can_reply !== false;
 }
 
-async function recognize(voice: TVoice): Promise<string> {
-  if (voice.file_size && voice.file_size > VOICE_BYTES) throw new Error("Voice too large");
-  const meta = await telegram("getFile", { file_id: voice.file_id }) as { file_path?: string; file_size?: number };
-  if (!meta.file_path || (meta.file_size ?? 0) > VOICE_BYTES) throw new Error("Invalid voice file");
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const download = await fetch(`https://api.telegram.org/file/bot${token}/${meta.file_path}`, {
-    signal: AbortSignal.timeout(25_000), cache: "no-store",
-  });
-  if (!download.ok) throw new Error("Voice download failed");
-  const bytes = await download.arrayBuffer();
-  if (!bytes.byteLength || bytes.byteLength > VOICE_BYTES) throw new Error("Invalid voice size");
-  const key = process.env.XAI_API_KEY;
-  if (!key) throw new Error("Missing xAI key");
-  const form = new FormData();
-  form.append("model", "grok-voice-transcribe-2.0");
-  form.append("language", "ru");
-  form.append("file", new Blob([bytes], { type: "audio/ogg" }), "telegram-voice.ogg");
-  const result = await fetch("https://api.x.ai/v1/stt", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}` },
-    body: form,
-    signal: AbortSignal.timeout(45_000),
-  });
-  if (!result.ok) throw new Error(`xAI STT HTTP ${result.status}`);
-  const response = await result.json() as { text?: string };
-  return response.text?.trim().slice(0, 4000) ?? "";
-}
-
 async function voiceReply(text: string, message: TMessage) {
   const key = process.env.ELEVENLABS_API_KEY;
   if (!key) throw new Error("Missing ElevenLabs key");
@@ -154,7 +126,12 @@ async function voiceReply(text: string, message: TMessage) {
 async function handleMessage(message: TMessage) {
   if (!message.from || !message.business_connection_id) return;
   if (!await stageCall("business_verify", () => verifyBusiness(message))) return;
-  const utterance = message.voice ? await stageCall("voice_stt", () => recognize(message.voice!)) : message.text?.trim().slice(0, 4000);
+  if (message.voice) {
+    await telegram("sendMessage", { business_connection_id: message.business_connection_id, chat_id: message.chat.id,
+      text: "Распознавание голосовых сообщений пока недоступно. Напиши текстом." });
+    return;
+  }
+  const utterance = message.text?.trim().slice(0, 4000);
   if (!utterance) return;
   const key = `${message.business_connection_id}:${message.chat.id}`;
   const history = contexts.get(key) ?? [];
@@ -181,7 +158,7 @@ async function handleMessage(message: TMessage) {
   const abort = new AbortController();
   const timeout = setTimeout(() => abort.abort(), 45_000);
   try {
-    await stageCall("grok_generation", () => resolveChatAdapter().stream({
+    await stageCall("klaren_generation", () => resolveChatAdapter().stream({
       instructions,
       messages: [...history.slice(-16), { role: "user", content: utterance }],
       signal: abort.signal,
@@ -189,7 +166,7 @@ async function handleMessage(message: TMessage) {
     }));
   } finally { clearTimeout(timeout); }
   answer = answer.trim().slice(0, 3900);
-  if (!answer) throw new Error("Empty Grok reply");
+  if (!answer) throw new Error("Empty KLAREN reply");
   const voice = owner.mode === "voice" || (owner.mode === "mirror" && Boolean(message.voice));
   await telegram("sendChatAction", {
     chat_id: message.chat.id,

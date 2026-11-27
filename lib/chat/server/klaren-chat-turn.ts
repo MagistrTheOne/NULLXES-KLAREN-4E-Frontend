@@ -53,6 +53,9 @@ export async function runKlarenChatTurn(
     throw new ChatProviderError("configuration", false, undefined, "missing_klaren_config");
   }
 
+  const configuredTimeout = Number(process.env.KLAREN_REQUEST_TIMEOUT_MS);
+  const timeout = Number.isSafeInteger(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : 360_000;
+  const signal = AbortSignal.any([options.signal, AbortSignal.timeout(timeout)]);
   const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/v1/chat/completions`, {
     method: "POST",
     headers: {
@@ -66,7 +69,7 @@ export async function runKlarenChatTurn(
       stream: true,
       max_tokens: DEFAULT_MAX_TOKENS,
     }),
-    signal: options.signal,
+    signal,
   });
 
   if (!response.ok || !response.body) {
@@ -79,7 +82,7 @@ export async function runKlarenChatTurn(
     (delta) => {
       content += delta;
     },
-    options.signal,
+    signal,
   );
 
   if (!content.trim()) {

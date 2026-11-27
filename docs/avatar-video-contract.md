@@ -2,8 +2,8 @@
 
 ## Identity / resource IDs
 
-- Anam saved persona reference: `af7fc98c-b24a-47f9-b894-02a261d8763f` (character identity reference, not an LLM endpoint).
-- Anam avatar: `71d29277-08ab-4cb7-88fd-606f284b6224`.
+- Anam saved persona reference: `aa633ea5-f1aa-5c84-93b9-e7a6f820b71e` (character identity reference, not an LLM endpoint).
+- Anam avatar: `e09c63a3-c64e-5daf-a284-d64076a983a8`.
 - Anam voice resource: `e738bbd5-79e5-424b-8cbc-6091ef01b82b`.
 - ElevenLabs TTS voice: looked up from **ElevenLabs** by exact voice name `KLARENCIA MARIA` or via `ELEVENLABS_VOICE_ID` in the existing root `.env`. Do not assume the Anam UUID is a valid ElevenLabs voice ID.
 - No ElevenLabs Agent. No `ELEVENLABS_AGENT_ID`. No Anam LLM.

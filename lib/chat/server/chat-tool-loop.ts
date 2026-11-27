@@ -6,7 +6,6 @@ import type { ChatCodingToolId } from "@/lib/chat/message-parts";
 import { ChatProviderError } from "@/lib/chat/server/provider-error";
 import { resolveChatProvider } from "@/lib/chat/server/resolve-chat-adapter";
 import { executeChatCodingTool } from "@/lib/chat/server/chat-tool-execute";
-import { runXaiChatTurn } from "@/lib/chat/server/xai-chat-turn";
 import { runKlarenChatTurn } from "@/lib/chat/server/klaren-chat-turn";
 import { stripKlarenToolMarkers } from "@/lib/chat/server/klaren-tool-protocol";
 import {
@@ -48,11 +47,7 @@ async function runProviderTurn(
   toolsEnabled: boolean,
   signal: AbortSignal,
 ) {
-  const provider = resolveChatProvider();
-  if (provider === "klaren") {
-    return runKlarenChatTurn(transcript, { toolsEnabled, signal });
-  }
-  return runXaiChatTurn(transcript, { toolsEnabled, signal });
+  return runKlarenChatTurn(transcript, { toolsEnabled, signal });
 }
 
 function filterAllowedCalls(calls: { id: string; name: string; arguments: string }[]) {

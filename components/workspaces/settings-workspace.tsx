@@ -299,7 +299,7 @@ function PreferenceRow({
         checked={checked}
         onCheckedChange={onCheckedChange}
         aria-label={title}
-        className="shrink-0 data-checked:bg-[#c6a46a]"
+        className="shrink-0 border-[#454545] bg-[#242424] data-[state=checked]:border-[#737373] data-[state=checked]:bg-[#555555] [&_[data-slot=switch-thumb]]:bg-[#858585] [&_[data-slot=switch-thumb][data-state=checked]]:translate-x-[calc(100%-2px)] [&_[data-slot=switch-thumb][data-state=checked]]:bg-white [&_[data-slot=switch-thumb][data-state=unchecked]]:translate-x-0"
       />
     </div>
   );

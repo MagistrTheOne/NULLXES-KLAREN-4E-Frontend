@@ -3,6 +3,7 @@
 import Image from "next/image";
 import {
   ArrowClockwise,
+  Brain,
   Check,
   CopySimple,
   FileImage,
@@ -25,6 +26,7 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuSeparator, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { ToolCallCard } from "@/components/chat/tool-call-card";
@@ -33,6 +35,10 @@ import { KlarenVideoCall } from "@/components/chat/klaren-video-call";
 import type { ChatMessage, Conversation, LocalAttachment } from "@/types/workspace";
 
 interface ChatWorkspaceProps {
+  adultRoleplay: boolean;
+  onAdultRoleplayChange: (enabled: boolean) => void;
+  coding: boolean;
+  onCodingChange: (enabled: boolean) => void;
   accountName: string;
   conversation: Conversation | null;
   isTyping: boolean;
@@ -62,7 +68,7 @@ const promptSuggestions = [
 ];
 
 export function ChatWorkspace({
-  accountName,
+  coding, onCodingChange, adultRoleplay, onAdultRoleplayChange, accountName,
   conversation,
   isTyping,
   portraitVisible,
@@ -413,6 +419,28 @@ export function ChatWorkspace({
             >
               <FileImage size={19} />
             </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" disabled={isTyping || telegramReadOnly}
+                  aria-label={`Режим чата: ${coding ? "Code" : "Chat"}`} title="Выбрать режим чата"
+                  className="mb-0.5 flex size-9 shrink-0 items-center justify-center rounded-full text-[#bba581] hover:bg-[#242424] focus-visible:outline-2 disabled:opacity-50">
+                  <Brain size={19} weight={coding ? "fill" : "regular"} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="top" align="end" aria-label="Режим чата">
+                <DropdownMenuRadioGroup value={coding ? "Code" : "Chat"} onValueChange={(mode) => onCodingChange(mode === "Code")}>
+                  {(["Chat", "Reason", "Code", "Research"] as const).map((mode) => (
+                    <DropdownMenuRadioItem key={mode} value={mode} disabled={mode === "Reason" || mode === "Research"}>
+                      {mode}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem checked={adultRoleplay} onCheckedChange={onAdultRoleplayChange}>
+                  Ролеплей 18+
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             {isTyping ? (
               <button
                 type="button"
@@ -439,7 +467,7 @@ export function ChatWorkspace({
           {enterToSend ? "Enter — отправить" : "Ctrl/⌘ + Enter — отправить"} · Shift + Enter — новая строка
         </p>
       </div>
-      <KlarenVideoCall open={videoCallOpen} onClose={() => setVideoCallOpen(false)} messages={messages} isTyping={isTyping} onSend={(text, attachments) => onSend(text, attachments, "video")} />
+      <KlarenVideoCall open={videoCallOpen} onClose={() => setVideoCallOpen(false)} />
     </div>
   );
 }

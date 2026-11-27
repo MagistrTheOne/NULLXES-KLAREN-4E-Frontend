@@ -202,7 +202,7 @@ export function VoiceModeControl({
         onClick={toggle}
         aria-label={stage === "recording" ? "Завершить запись и отправить Кларен" : stage === "speaking" ? "Остановить голос Кларен" : "Голосовой разговор с Кларен"}
         aria-pressed={stage !== "idle"}
-        title={stage === "recording" ? "Завершить запись" : stage === "speaking" ? "Остановить озвучку" : "Микрофон · xAI STT → Grok → Eleven V4"}
+        title={stage === "recording" ? "Завершить запись" : stage === "speaking" ? "Остановить озвучку" : "Голосовой ввод"}
         className={`mb-0.5 flex size-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40 ${stage === "idle" ? "text-[#a6a6a6] hover:bg-[#242424] hover:text-[#e1c78f]" : "border border-[#75603b] bg-[#2b2217] text-[#e9b56d]"}`}
       >
         {stage === "recording" || stage === "speaking" ? <StopCircle size={19}/> : <Microphone size={19}/>}

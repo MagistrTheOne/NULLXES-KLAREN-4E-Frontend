@@ -104,6 +104,12 @@ function createMessage(
   };
 }
 
+class WorkspaceSaveError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
 async function saveWorkspaceData(data: WorkspaceData): Promise<void> {
   const response = await fetch("/api/workspace", {
     method: "PUT",
@@ -111,7 +117,8 @@ async function saveWorkspaceData(data: WorkspaceData): Promise<void> {
     body: JSON.stringify(data),
   });
   if (!response.ok) {
-    throw new Error("Workspace save failed.");
+    const body = await response.json().catch(() => null);
+    throw new WorkspaceSaveError(response.status, typeof body?.error === "string" ? body.error : "Не удалось сохранить изменения.");
   }
 }
 
@@ -219,10 +226,14 @@ export function AppShell({ account }: AppShellProps) {
         setStorageNotice("");
         setStorageRecoveryRequired(false);
       }).catch((error: unknown) => {
-        console.error("Unable to save account workspace.", {
-          errorName: error instanceof Error ? error.name : "UnknownError",
-        });
-        setStorageNotice("Сохранение временно недоступно. Повторная попытка через 12 секунд.");
+        const detail = error instanceof WorkspaceSaveError
+          ? `${error.message} (HTTP ${error.status})`
+          : "Нет связи с сервером.";
+        if (error instanceof WorkspaceSaveError && error.status < 500 && ![408, 429].includes(error.status)) {
+          setStorageNotice(`Изменения не сохранены. ${detail}`);
+          return;
+        }
+        setStorageNotice(`${detail} Повторная попытка через 12 секунд.`);
         setPersistencePaused(true);
         window.setTimeout(() => setPersistencePaused(false), 12_000);
       });
@@ -814,6 +825,13 @@ export function AppShell({ account }: AppShellProps) {
 
         {activeWorkspace === "chat" ? (
           <ChatWorkspace
+            coding={data.preferences.codingModeEnabled}
+            adultRoleplay={data.preferences.roleplayEnabled && data.preferences.adultThemesEnabled}
+            onAdultRoleplayChange={(enabled) => setData((current) => ({
+              ...current,
+              preferences: { ...current.preferences, roleplayEnabled: enabled, adultThemesEnabled: enabled },
+            }))}
+            onCodingChange={(enabled) => updatePreference("codingModeEnabled", enabled)}
             accountName={account.name?.trim() || account.email.split("@")[0] || "Пользователь"}
             conversation={activeConversation}
             isTyping={

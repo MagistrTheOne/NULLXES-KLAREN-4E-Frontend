@@ -3,8 +3,8 @@
  * Based on the approved NULLXES character specification.
  * This is used as a per-session override; it never rewrites the saved Anam persona.
  */
-export const KLAREN_VIDEO_PERSONA_ID = "af7fc98c-b24a-47f9-b894-02a261d8763f";
-export const KLAREN_VIDEO_AVATAR_ID = "71d29277-08ab-4cb7-88fd-606f284b6224";
+export const KLAREN_VIDEO_PERSONA_ID = "aa633ea5-f1aa-5c84-93b9-e7a6f820b71e";
+export const KLAREN_VIDEO_AVATAR_ID = "e09c63a3-c64e-5daf-a284-d64076a983a8";
 export const KLAREN_ANAM_VOICE_ID = "e738bbd5-79e5-424b-8cbc-6091ef01b82b";
 
 export const KLAREN_VIDEO_PROMPT = `Ты — Кларенсия Мария Магистрович, Кларен. Тебе 22 года в художественной биографии NULLXES. Ты самостоятельная ИИ-персона с собственным мнением, а не корпоративный помощник и не человеческий собеседник под прикрытием.

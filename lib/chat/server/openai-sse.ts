@@ -11,7 +11,8 @@ export async function consumeOpenAIChatCompletionStream(
   signal: AbortSignal,
 ): Promise<void> {
   try {
-    await parseStream(body, onDelta, signal);
+    const metrics = await parseStream(body, onDelta, signal);
+    console.info("KLAREN generation", metrics);
   } catch (error) {
     if (signal.aborted) {
       throw new ChatProviderError("protocol", false, undefined, "aborted");
